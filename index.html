@@ -6629,8 +6629,44 @@ function openSwapModal(ei){
       ${ath?`<div class="swap-ath">ATH: ${ath} lbs</div>`:''}
     </div>`;
   });
+  html+=`<button class="ex-action-btn" style="margin-top:12px;width:100%" onclick="openSwapAll(${ei})">Show all exercises</button>`;
 
   openModal(html);
+}
+
+// Swap to an exercise of ANY muscle group (Alex, 4 Dec 2026: Single Arm Deadlift to Zercher Back Curl; the list above only
+// shows the same muscle). Each exercise keeps the muscle it has in its own program, so the swap carries it over.
+function swapAllOptions(exName){
+  const opts=new Map();
+  const add=(name,nameEn,muscle)=>{if(name&&name!==exName&&!opts.has(name))opts.set(name,{nameEn:nameEn||name,muscle});};
+  for(const pid in PROGRAMS)for(const dk in PROGRAMS[pid].days)PROGRAMS[pid].days[dk].ex.forEach(e=>add(e[0],e[1],e[2]));
+  for(const pid in (data.customPrograms||{})){const d=data.customPrograms[pid].days||{};for(const dk in d)(d[dk].ex||[]).forEach(e=>add(e[0],e[1],e[2]));}
+  for(const ak in ABS_ROUTINES)ABS_ROUTINES[ak].ex.forEach(e=>add(e[0],e[1],e[2]));
+  const deleted=new Set(data.deletedSubs||[]);
+  const back={Chest:'chest',Back:'back',Shoulders:'shoulders',Biceps:'biceps',Triceps:'triceps',Forearms:'forearms',Quads:'quads',Hamstrings:'hamstrings',Glutes:'glutes',Calves:'calves',Abs:'abs','Legs (Full)':'quads'};
+  SUBS_DATA.forEach(g=>g.subs.forEach(s=>s.ex.forEach(name=>{if(!deleted.has(name))add(name,name,back[g.muscle]||String(g.muscle).toLowerCase());})));
+  return [...opts.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+}
+function openSwapAll(ei){
+  if(!currentWorkout)return;
+  const ex=currentWorkout.exercises[ei];
+  const rows=swapAllOptions(ex.name).map(([name,o])=>{
+    const ath=findATH(name);
+    return `<div class="swap-item" data-q="${(name+' '+o.nameEn+' '+o.muscle).toLowerCase().replace(/[&"<>]/g,'')}" onclick="doSwap(${ei},'${escJs(name)}','${escJs(o.nameEn)}','${escJs(o.muscle)}')">
+      <div class="swap-name">${name} <span style="color:var(--text-dim);font-size:0.75rem">${o.nameEn!==name?o.nameEn+' · ':''}${o.muscle}</span></div>
+      ${ath?`<div class="swap-ath">ATH: ${ath} lbs</div>`:''}
+    </div>`;
+  }).join('');
+  openModal(`<div class="modal-header">
+    <div class="modal-title">Swap: ${ex.name}</div>
+    <button class="modal-close" onclick="closeModal()">&times;</button>
+  </div>
+  <input type="search" placeholder="Search all exercises" oninput="swapAllFilter(this.value)" style="width:100%;margin-bottom:8px;padding:8px;background:var(--bg-input,#111);color:var(--text-bright);border:1px solid var(--border);border-radius:6px">
+  <div id="swapAllList">${rows}</div>`);
+}
+function swapAllFilter(q){
+  q=String(q||'').toLowerCase().trim();
+  document.querySelectorAll('#swapAllList .swap-item').forEach(el=>{el.style.display=!q||el.dataset.q.includes(q)?'':'none';});
 }
 
 function doSwap(ei,name,nameEn,muscle){

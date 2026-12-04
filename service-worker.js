@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zercher-v302';
+const CACHE_NAME = 'zercher-v303';
 const ASSETS = [
   './',
   './index.html',
