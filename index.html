@@ -4370,7 +4370,7 @@ function renderExerciseCards(){
       const label=(set.type==='warmup'?'WU'+wuCount:set.type==='drop'?'DS'+dsNum:set.type==='rp'?'RP'+rpNum:boSets.includes(si)?'BO':'S'+wNum)+(set.amrap?'+':'');
       const pbPct=ex._pb&&set.pct?`<span class="pb-pct">${set.pct}%</span>`:'';
       html+=`<div class="set-row" style="${isAbs?'grid-template-columns:auto 1fr auto':''}">
-        <span class="set-label${set.type==='warmup'?' warmup':set.type==='drop'?' drop':set.type==='rp'?' rp':''}">${label}${pbPct}${ex.name==='Paralela'||ex.name==='Weighted Chin Ups'?` <button onclick="flipSign(this.closest('.set-row').querySelector('.set-input'))" style="background:none;border:none;color:var(--text-dim);font-size:0.65rem;padding:0 2px;cursor:pointer;vertical-align:middle">&#177;</button>`:''}</span>
+        <span class="set-label${set.type==='warmup'?' warmup':set.type==='drop'?' drop':set.type==='rp'?' rp':''}">${label}${pbPct}${signedEx(ex.name)?` <button onclick="flipSign(this.closest('.set-row').querySelector('.set-input'))" style="background:none;border:none;color:var(--text-dim);font-size:0.65rem;padding:0 2px;cursor:pointer;vertical-align:middle">&#177;</button>`:''}</span>
         ${isAbs?'':`<div class="set-input-group">
           <input class="set-input" type="number" inputmode="decimal" placeholder="lbs" value="${set.weight}" oninput="updateSet(${ei},${si},'weight',this.value)">
           <span class="set-unit">lbs</span>
@@ -4462,6 +4462,8 @@ function renderExerciseCards(){
   container.innerHTML=html;
 }
 
+// exercises that can be assisted (minus) or weighted (plus): the ± button flips the sign (Alex, 4 Dec 2026: Gironda Dips)
+function signedEx(n){return n==='Paralela'||n==='Weighted Chin Ups'||/\bdips?\b/i.test(n);}
 function flipSign(inp){const v=inp.value;inp.value=v?(v.startsWith('-')?v.slice(1):'-'+v):'-';inp.dispatchEvent(new Event('input'));}
 function updateSet(ei,si,field,val){
   if(!currentWorkout)return;
